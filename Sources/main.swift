@@ -165,19 +165,40 @@ enum Encoder {
         for index in stride(from: 3, to: pixels.count, by: 4) where pixels[index] != 255 { return true }
         return false
     }
+    static func quantizedPNG(url: URL) -> Data? {
+        // Optional: use an existing local pngquant, never require it for the app to work.
+        guard let tool = ["/opt/homebrew/bin/pngquant", "/usr/local/bin/pngquant"]
+            .first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else { return nil }
+        let output = url.deletingLastPathComponent().appendingPathComponent("quant-\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: output) }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: tool)
+        task.arguments = ["--force", "--speed", "5", "--quality=80-95", "--skip-if-larger", "--output", output.path, "--", url.path]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        do {
+            try task.run()
+            task.waitUntilExit()
+            guard task.terminationStatus == 0 else { return nil }
+            return try Data(contentsOf: output)
+        } catch { return nil }
+    }
     static func encode(url: URL) throws -> Result {
         let original = try Data(contentsOf: url)
         guard let source = CGImageSourceCreateWithData(original as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw Failure.unreadable }
-        // Preserve transparency (e.g. window shadows); JPEG cannot encode alpha.
-        let hasAlpha = containsTransparency(image)
-        guard !hasAlpha else { return Result(data: original, type: UTType.png.identifier) }
+        // Keep actual transparency unchanged; palettes can alter alpha values.
+        guard !containsTransparency(image) else { return Result(data: original, type: UTType.png.identifier) }
+        var best = Result(data: original, type: UTType.png.identifier)
+        if let png = quantizedPNG(url: url), png.count < best.data.count {
+            best = Result(data: png, type: UTType.png.identifier)
+        }
         let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { throw Failure.encoding }
+        guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return best }
         CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.60] as CFDictionary)
-        guard CGImageDestinationFinalize(dest) else { throw Failure.encoding }
-        if data.length >= original.count { return Result(data: original, type: UTType.png.identifier) }
-        return Result(data: data as Data, type: UTType.jpeg.identifier)
+        guard CGImageDestinationFinalize(dest) else { return best }
+        if data.length < best.data.count { return Result(data: data as Data, type: UTType.jpeg.identifier) }
+        return best
     }
 }
 
