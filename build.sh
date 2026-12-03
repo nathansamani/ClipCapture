@@ -19,5 +19,5 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>NSScreenCaptureUsageDescription</key><string>ClipCapture utilise la capture macOS pour copier une image compressée.</string>
 </dict></plist>
 PLIST
-codesign --force --deep --sign - "$APP" >/dev/null
+codesign --force --deep --sign "${CLIPCAPTURE_SIGN_IDENTITY:--}" "$APP" >/dev/null
 print "$APP"
