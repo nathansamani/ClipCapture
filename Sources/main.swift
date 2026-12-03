@@ -174,7 +174,7 @@ enum Encoder {
         guard !hasAlpha else { return Result(data: original, type: UTType.png.identifier) }
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { throw Failure.encoding }
-        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.86] as CFDictionary)
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.60] as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw Failure.encoding }
         if data.length >= original.count { return Result(data: original, type: UTType.png.identifier) }
         return Result(data: data as Data, type: UTType.jpeg.identifier)
