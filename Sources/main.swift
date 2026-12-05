@@ -173,7 +173,7 @@ enum Encoder {
         defer { try? FileManager.default.removeItem(at: output) }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: tool)
-        task.arguments = ["--force", "--speed", "5", "--quality=60-80", "--skip-if-larger", "--output", output.path, "--", url.path]
+        task.arguments = ["--force", "--speed", "5", "--quality=45-65", "--skip-if-larger", "--output", output.path, "--", url.path]
         task.standardOutput = FileHandle.nullDevice
         task.standardError = FileHandle.nullDevice
         do {
@@ -195,7 +195,7 @@ enum Encoder {
         }
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return best }
-        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.60] as CFDictionary)
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.45] as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { return best }
         if data.length < best.data.count { return Result(data: data as Data, type: UTType.jpeg.identifier) }
         return best
