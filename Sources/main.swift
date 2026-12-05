@@ -173,7 +173,7 @@ enum Encoder {
         defer { try? FileManager.default.removeItem(at: output) }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: tool)
-        task.arguments = ["--force", "--speed", "5", "--quality=80-95", "--skip-if-larger", "--output", output.path, "--", url.path]
+        task.arguments = ["--force", "--speed", "5", "--quality=60-80", "--skip-if-larger", "--output", output.path, "--", url.path]
         task.standardOutput = FileHandle.nullDevice
         task.standardError = FileHandle.nullDevice
         do {
